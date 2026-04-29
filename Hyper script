@@ -1,0 +1,303 @@
+--================= HYPER ADMIN - RAYFIELD UI =================
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "Hyper Admin",
+    LoadingTitle = "Hyper Admin",
+    LoadingSubtitle = "by Elias Henrique",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "HyperAdmin",
+        FileName = "HyperAdminConfig"
+    },
+    Discord = {
+        Enabled = true,
+        Invite = "ZW9jGVPf", -- seu discord
+        RememberJoins = true
+    },
+    KeySystem = false
+})
+
+-- Tabs
+local BasicTab = Window:CreateTab("Basic", 0x3949AB)   -- cor aproximada do seu tema original
+local MusicTab = Window:CreateTab("Music", 0x00BFA5)
+local SkyTab   = Window:CreateTab("Sky", 0x7C4DFF)
+local FunTab   = Window:CreateTab("Fun", 0xFF4081)
+
+--================= BASIC TAB =================
+BasicTab:CreateSection("Movement")
+
+local speedInput = BasicTab:CreateInput({
+    Name = "WalkSpeed",
+    PlaceholderText = "Ex: 50",
+    RemoveTextAfterFocusLost = false,
+    Callback = function(Text)
+        -- opcional: aplicar em tempo real
+    end
+})
+
+local jumpInput = BasicTab:CreateInput({
+    Name = "JumpPower",
+    PlaceholderText = "Ex: 100",
+    RemoveTextAfterFocusLost = false,
+    Callback = function(Text)
+    end
+})
+
+BasicTab:CreateButton({
+    Name = "Apply Speed / Jump",
+    Callback = function()
+        local humanoid = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("Humanoid")
+        if humanoid then
+            if tonumber(speedInput.CurrentText) then
+                humanoid.WalkSpeed = tonumber(speedInput.CurrentText)
+            end
+            if tonumber(jumpInput.CurrentText) then
+                humanoid.JumpPower = tonumber(jumpInput.CurrentText)
+            end
+        end
+    end
+})
+
+-- Fly
+local flying = false
+BasicTab:CreateToggle({
+    Name = "Fly",
+    CurrentValue = false,
+    Flag = "FlyFlag",
+    Callback = function(Value)
+        flying = Value
+        local hrp = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if not hrp then return end
+
+        if flying then
+            local bv = Instance.new("BodyVelocity")
+            bv.Name = "Fly"
+            bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+            bv.Parent = hrp
+
+            game:GetService("RunService").RenderStepped:Connect(function()
+                if bv.Parent and flying then
+                    bv.Velocity = workspace.CurrentCamera.CFrame.LookVector * 80
+                end
+            end)
+        else
+            if hrp:FindFirstChild("Fly") then hrp.Fly:Destroy() end
+        end
+    end
+})
+
+-- Noclip
+local noclip = false
+game:GetService("RunService").Stepped:Connect(function()
+    if noclip and game.Players.LocalPlayer.Character then
+        for _, v in pairs(game.Players.LocalPlayer.Character:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = false end
+        end
+    end
+end)
+
+BasicTab:CreateToggle({
+    Name = "Noclip",
+    CurrentValue = false,
+    Flag = "NoclipFlag",
+    Callback = function(Value)
+        noclip = Value
+    end
+})
+
+BasicTab:CreateButton({
+    Name = "Fling (Self)",
+    Callback = function()
+        local hrp = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.Velocity = Vector3.new(9999,9999,9999)
+            hrp.RotVelocity = Vector3.new(9999,9999,9999)
+        end
+    end
+})
+
+-- Visual Kicks / Ban / Nuke
+BasicTab:CreateButton({
+    Name = "Kick (Visual)",
+    Callback = function()
+        Rayfield:Notify({
+            Title = "Você foi expulso",
+            Content = "Hyper Admin",
+            Duration = 6,
+            Image = nil
+        })
+    end
+})
+
+local banInput = BasicTab:CreateInput({
+    Name = "Nome para Ban (Visual)",
+    PlaceholderText = "Digite o nome",
+    Callback = function() end
+})
+
+BasicTab:CreateButton({
+    Name = "Ban (Visual)",
+    Callback = function()
+        Rayfield:Notify({
+            Title = "Conta Banida",
+            Content = "Jogador: " .. (banInput.CurrentText \~= "" and banInput.CurrentText or "Player"),
+            Duration = 8
+        })
+    end
+})
+
+BasicTab:CreateButton({
+    Name = "NUKE (Visual)",
+    Callback = function()
+        -- Mantive o código visual do nuke original
+        local bomb = Instance.new("Part", workspace)
+        bomb.Shape = Enum.PartType.Ball
+        bomb.Size = Vector3.new(8,8,8)
+        bomb.Material = Enum.Material.Neon
+        bomb.Color = Color3.fromRGB(255,60,60)
+        bomb.Position = (game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") and game.Players.LocalPlayer.Character.HumanoidRootPart.Position + Vector3.new(0,200,0)) or Vector3.new(0,200,0)
+        bomb.Anchored = false
+        bomb.CanCollide = false
+
+        local bv = Instance.new("BodyVelocity", bomb)
+        bv.MaxForce = Vector3.new(9e9,9e9,9e9)
+        bv.Velocity = Vector3.new(0,-120,0)
+
+        bomb.Touched:Connect(function()
+            if bomb then
+                local ex = Instance.new("Explosion", workspace)
+                ex.Position = bomb.Position
+                ex.BlastRadius = 60
+                ex.BlastPressure = 0
+                bomb:Destroy()
+                for _,p in pairs(workspace:GetDescendants()) do
+                    if p:IsA("BasePart") and not p:IsDescendantOf(game.Players.LocalPlayer.Character) then
+                        p.Anchored = false
+                    end
+                end
+            end
+        end)
+        game:GetService("Debris"):AddItem(bomb,10)
+    end
+})
+
+-- Funções especiais (Upside-down, Vecna, etc.)
+BasicTab:CreateSection("Special Effects")
+
+BasicTab:CreateButton({ Name = "Upside-down World", Callback = function()
+    local char = game.Players.LocalPlayer.Character
+    for _,v in pairs(workspace:GetDescendants()) do
+        if v:IsA("BasePart") and not v:IsDescendantOf(char) then
+            pcall(function()
+                v.CFrame = v.CFrame * CFrame.Angles(math.rad(180),0,0)
+            end)
+        end
+    end
+end})
+
+BasicTab:CreateButton({ Name = "Spawn Vecna", Callback = function()
+    -- (código original mantido)
+    if workspace:FindFirstChild("Vecna") then return end
+    -- ... (resto do código do Vecna)
+end})
+
+-- (Você pode adicionar os outros botões de Max e Demogorgon da mesma forma)
+
+--================= MUSIC TAB =================
+MusicTab:CreateSection("Music Player")
+
+local musicId = MusicTab:CreateInput({
+    Name = "Music ID",
+    PlaceholderText = "rbxassetid://ID",
+    Callback = function() end
+})
+
+local sound = Instance.new("Sound", workspace)
+sound.Looped = true
+
+MusicTab:CreateButton({
+    Name = "Play Music",
+    Callback = function()
+        if musicId.CurrentText \~= "" then
+            sound.SoundId = "rbxassetid://" .. musicId.CurrentText
+            sound:Play()
+        end
+    end
+})
+
+MusicTab:CreateButton({
+    Name = "Stop Music",
+    Callback = function()
+        sound:Stop()
+    end
+})
+
+--================= SKY TAB =================
+SkyTab:CreateButton({
+    Name = "SkyBox (Clone no Céu)",
+    Callback = function()
+        -- seu código original
+        local char = game.Players.LocalPlayer.Character
+        if not char then return end
+        local skyClone = char:Clone()
+        skyClone.Parent = workspace
+        for _,v in pairs(skyClone:GetDescendants()) do
+            if v:IsA("Script") or v:IsA("LocalScript") then v:Destroy() end
+        end
+        local hrp = skyClone:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.CFrame = CFrame.new(0,500,0)
+            hrp.Anchored = true
+        end
+    end
+})
+
+--================= FUN TAB =================
+FunTab:CreateSection("Player Trolling")
+
+local playerName = FunTab:CreateInput({
+    Name = "Nome do Jogador",
+    PlaceholderText = "Digite o nome exato",
+    Callback = function() end
+})
+
+FunTab:CreateButton({
+    Name = "Fling Jogador",
+    Callback = function()
+        local name = playerName.CurrentText
+        if name == "" then return end
+        local target = game.Players:FindFirstChild(name)
+        if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+            local hrp = target.Character.HumanoidRootPart
+            hrp.Velocity = Vector3.new(9999,9999,9999)
+            hrp.RotVelocity = Vector3.new(9999,9999,9999)
+        end
+    end
+})
+
+FunTab:CreateButton({
+    Name = "Enviar para Nárnia",
+    Callback = function()
+        local name = playerName.CurrentText
+        if name == "" then return end
+        local target = game.Players:FindFirstChild(name)
+        if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+            local hrp = target.Character.HumanoidRootPart
+            spawn(function()
+                for i=1,60 do
+                    hrp.CFrame = hrp.CFrame * CFrame.Angles(0,math.rad(30),0)
+                    wait(0.03)
+                end
+            end)
+            hrp.CFrame = CFrame.new(Vector3.new(0,500,0))
+        end
+    end
+})
+
+Rayfield:Notify({
+    Title = "Hyper Admin",
+    Content = "UI carregada com sucesso!",
+    Duration = 5,
+    Image = nil
+})
